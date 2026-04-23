@@ -1,0 +1,713 @@
+name: INDEED_ANALYTICS_SV
+description: >-
+  Indeed Japan の求人広告管理・採用パイプライン・営業収益分析のためのセマンティックモデル。
+  企業クライアントの求人掲載、広告パフォーマンス（インプレッション、クリック、応募、CPA）、
+  応募者の選考プロセスを分析できます。
+tables:
+  - name: QIYEKURAIANTO
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"企業クライアント"'
+    description: Indeed に求人を掲載する企業クライアントのマスタテーブル。業種、規模、契約プラン、予算情報を管理。
+    synonyms:
+      - 企業
+      - クライアント
+      - 顧客
+      - 広告主
+      - 企業マスタ
+    primary_key:
+      columns:
+        - QIYEID
+    dimensions:
+      - name: QIYEID
+        expr: '"企業ID"'
+        data_type: NUMBER
+        description: 企業を一意に識別するID
+        synonyms:
+          - 企業ID
+          - クライアントID
+      - name: QIYEMING
+        expr: '"企業名"'
+        data_type: VARCHAR
+        description: 企業の正式名称
+        synonyms:
+          - 企業名
+          - 会社名
+          - クライアント名
+      - name: YEZHONG
+        expr: '"業種"'
+        data_type: VARCHAR
+        description: 企業の業種分類（IT・通信、製造業、サービス業、小売・流通、金融・保険、医療・福祉、建設・不動産、教育、飲食）
+        synonyms:
+          - 業種
+          - 業界
+          - 産業
+        sample_values:
+          - IT・通信
+          - 製造業
+          - サービス業
+          - 小売・流通
+          - 金融・保険
+      - name: CONGYEYUANGUIMO
+        expr: '"従業員規模"'
+        data_type: VARCHAR
+        description: 企業の従業員数による規模分類
+        synonyms:
+          - 従業員規模
+          - 企業規模
+          - 会社規模
+          - 社員数
+        sample_values:
+          - 1-50名
+          - 51-200名
+          - 201-1000名
+          - 1001-5000名
+          - 5001名以上
+      - name: SUOZAIDE
+        expr: '"所在地"'
+        data_type: VARCHAR
+        description: 企業の本社所在地（都道府県）
+        synonyms:
+          - 所在地
+          - 本社所在地
+          - 本社
+      - name: QIYUEPURAN
+        expr: '"契約プラン"'
+        data_type: VARCHAR
+        description: Indeedとの広告契約プラン
+        synonyms:
+          - 契約プラン
+          - プラン
+          - 料金プラン
+          - 契約種別
+        sample_values:
+          - スタンダード
+          - プレミアム
+          - エンタープライズ
+          - トライアル
+      - name: YUEEYUSUAN
+        expr: '"月額予算"'
+        data_type: NUMBER
+        description: 月額広告予算（円）
+        synonyms:
+          - 月額予算
+          - 月予算
+          - 広告予算
+          - バジェット
+      - name: YINGYEDANDANGZHE
+        expr: '"営業担当者"'
+        data_type: VARCHAR
+        description: 担当営業の氏名
+        synonyms:
+          - 営業担当者
+          - 担当者
+          - 営業
+          - セールス担当
+    time_dimensions:
+      - name: QIYUEKAISHIRI
+        expr: '"契約開始日"'
+        data_type: DATE
+        description: 契約開始日
+        synonyms:
+          - 契約開始日
+          - 契約日
+
+  - name: ZHIZHONGKATEGORI
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"職種カテゴリ"'
+    description: 求人の職種を大分類・中分類で管理するマスタテーブル
+    synonyms:
+      - 職種
+      - カテゴリ
+      - 職種マスタ
+      - ジョブカテゴリ
+    primary_key:
+      columns:
+        - ZHIZHONGKATEGORIID
+    dimensions:
+      - name: ZHIZHONGKATEGORIID
+        expr: '"職種カテゴリID"'
+        data_type: NUMBER
+        description: 職種カテゴリを一意に識別するID
+        synonyms:
+          - 職種カテゴリID
+          - カテゴリID
+      - name: DAFENLEI
+        expr: '"大分類"'
+        data_type: VARCHAR
+        description: 職種の大分類（IT・エンジニア、営業、事務・管理など）
+        synonyms:
+          - 大分類
+          - 職種大分類
+          - メインカテゴリ
+        sample_values:
+          - IT・エンジニア
+          - 営業
+          - 事務・管理
+          - マーケティング
+          - 販売・サービス
+      - name: ZHONGFENLEI
+        expr: '"中分類"'
+        data_type: VARCHAR
+        description: 職種の中分類（Webエンジニア、法人営業、経理・財務など）
+        synonyms:
+          - 中分類
+          - 職種中分類
+          - サブカテゴリ
+
+  - name: QINWUDEYU
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"勤務地域"'
+    description: 勤務地の都道府県・地方・主要都市フラグを管理するマスタテーブル（全47都道府県）
+    synonyms:
+      - 勤務地
+      - 地域
+      - エリア
+      - 勤務地域マスタ
+    primary_key:
+      columns:
+        - DEYUID
+    dimensions:
+      - name: DEYUID
+        expr: '"地域ID"'
+        data_type: NUMBER
+        description: 地域を一意に識別するID
+        synonyms:
+          - 地域ID
+          - エリアID
+      - name: DOUDAOFUXIAN
+        expr: '"都道府県"'
+        data_type: VARCHAR
+        description: 都道府県名
+        synonyms:
+          - 都道府県
+          - 県
+          - 勤務地
+        sample_values:
+          - 東京都
+          - 大阪府
+          - 愛知県
+          - 福岡県
+          - 北海道
+      - name: DEFANG
+        expr: '"地方"'
+        data_type: VARCHAR
+        description: 地方区分（関東、近畿、中部など）
+        synonyms:
+          - 地方
+          - リージョン
+          - 地域区分
+        sample_values:
+          - 関東
+          - 近畿
+          - 中部
+          - 九州
+          - 東北
+      - name: ZHUYAODOUSHIFURAGU
+        expr: '"主要都市フラグ"'
+        data_type: BOOLEAN
+        description: 主要都市かどうかのフラグ（東京、大阪、名古屋、福岡、札幌など）
+        synonyms:
+          - 主要都市フラグ
+          - 主要都市
+          - 大都市
+
+  - name: QIURENJIEZAI
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"求人掲載"'
+    description: Indeed上の求人掲載情報。企業が出稿する個々の求人案件（タイトル、年収、雇用形態、CPC単価等）を管理。
+    synonyms:
+      - 求人
+      - 求人掲載
+      - 案件
+      - 求人広告
+      - ジョブポスティング
+    primary_key:
+      columns:
+        - QIURENID
+    dimensions:
+      - name: QIURENID
+        expr: '"求人ID"'
+        data_type: NUMBER
+        description: 求人を一意に識別するID
+        synonyms:
+          - 求人ID
+          - 案件ID
+      - name: QIYEID
+        expr: '"企業ID"'
+        data_type: NUMBER
+        description: 掲載企業のID（企業クライアントテーブルの外部キー）
+        synonyms:
+          - 企業ID
+      - name: QIURENTAITORU
+        expr: '"求人タイトル"'
+        data_type: VARCHAR
+        description: 求人のタイトル（職種名・ポジション名）
+        synonyms:
+          - 求人タイトル
+          - タイトル
+          - 求人名
+          - ポジション名
+      - name: ZHIZHONGKATEGORIID
+        expr: '"職種カテゴリID"'
+        data_type: NUMBER
+        description: 職種カテゴリのID（職種カテゴリテーブルの外部キー）
+        synonyms:
+          - 職種カテゴリID
+      - name: QINWUDEYUID
+        expr: '"勤務地域ID"'
+        data_type: NUMBER
+        description: 勤務地域のID（勤務地域テーブルの外部キー）
+        synonyms:
+          - 勤務地域ID
+      - name: GUYONGXINGTAI
+        expr: '"雇用形態"'
+        data_type: VARCHAR
+        description: 雇用形態（正社員、契約社員、派遣社員、パート・アルバイト、業務委託）
+        synonyms:
+          - 雇用形態
+          - 雇用タイプ
+          - 就業形態
+        sample_values:
+          - 正社員
+          - 契約社員
+          - 派遣社員
+          - パート・アルバイト
+          - 業務委託
+      - name: JIEZAISUTETASU
+        expr: '"掲載ステータス"'
+        data_type: VARCHAR
+        description: 求人の掲載状態
+        synonyms:
+          - 掲載ステータス
+          - ステータス
+          - 掲載状態
+        sample_values:
+          - 掲載中
+          - 終了
+          - 下書き
+      - name: SUPONSADOQIURENFURAGU
+        expr: '"スポンサード求人フラグ"'
+        data_type: BOOLEAN
+        description: スポンサード（有料広告）求人かどうかのフラグ
+        synonyms:
+          - スポンサード求人フラグ
+          - スポンサード
+          - 有料広告
+    facts:
+      - name: NIANSHOUXIAXIAN
+        expr: '"年収下限"'
+        data_type: NUMBER
+        description: 求人の年収下限（万円）
+        synonyms:
+          - 年収下限
+          - 最低年収
+          - 給与下限
+      - name: NIANSHOUSHANGXIAN
+        expr: '"年収上限"'
+        data_type: NUMBER
+        description: 求人の年収上限（万円）
+        synonyms:
+          - 年収上限
+          - 最高年収
+          - 給与上限
+      - name: CPCDANSI
+        expr: '"CPC単価"'
+        data_type: NUMBER
+        description: クリック単価（Cost Per Click、円）
+        synonyms:
+          - CPC単価
+          - クリック単価
+          - CPC
+    time_dimensions:
+      - name: JIEZAIKAISHIRI
+        expr: '"掲載開始日"'
+        data_type: DATE
+        description: 求人の掲載開始日
+        synonyms:
+          - 掲載開始日
+          - 掲載日
+          - 開始日
+      - name: JIEZAIZHONGLERI
+        expr: '"掲載終了日"'
+        data_type: DATE
+        description: 求人の掲載終了日
+        synonyms:
+          - 掲載終了日
+          - 終了日
+
+  - name: QIURENPAFUOMANSURICI
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"求人パフォーマンス日次"'
+    description: 求人広告の日次パフォーマンスデータ。インプレッション数、クリック数、応募数、広告費用、CTR、応募率、CPAを日単位で記録。
+    synonyms:
+      - パフォーマンス
+      - 広告パフォーマンス
+      - 日次パフォーマンス
+      - 広告実績
+      - KPI
+    dimensions:
+      - name: PAFUOMANSUID
+        expr: '"パフォーマンスID"'
+        data_type: NUMBER
+        description: パフォーマンスレコードのID
+        synonyms:
+          - パフォーマンスID
+      - name: QIURENID
+        expr: '"求人ID"'
+        data_type: NUMBER
+        description: 対象求人のID（求人掲載テーブルの外部キー）
+        synonyms:
+          - 求人ID
+    time_dimensions:
+      - name: RIFU
+        expr: '"日付"'
+        data_type: DATE
+        description: パフォーマンス計測日
+        synonyms:
+          - 日付
+          - 日
+          - 計測日
+    facts:
+      - name: INPURETSHIYONSHU
+        expr: '"インプレッション数"'
+        data_type: NUMBER
+        description: 求人広告の表示回数
+        synonyms:
+          - インプレッション数
+          - 表示回数
+          - インプレッション
+          - imp
+      - name: KURITKUSHU
+        expr: '"クリック数"'
+        data_type: NUMBER
+        description: 求人広告のクリック回数
+        synonyms:
+          - クリック数
+          - クリック
+          - click
+      - name: YINGMUSHU
+        expr: '"応募数"'
+        data_type: NUMBER
+        description: 求人への応募件数
+        synonyms:
+          - 応募数
+          - 応募件数
+          - 応募
+          - application
+      - name: GUANGGAOFEIYONG
+        expr: '"広告費用"'
+        data_type: NUMBER
+        description: 広告費用（円）
+        synonyms:
+          - 広告費用
+          - 広告費
+          - コスト
+          - 費用
+          - spend
+      - name: CTR
+        expr: CTR
+        data_type: FLOAT
+        description: クリック率（Click Through Rate）= クリック数 / インプレッション数
+        synonyms:
+          - CTR
+          - クリック率
+          - クリックスルー率
+      - name: YINGMULU
+        expr: '"応募率"'
+        data_type: FLOAT
+        description: 応募率 = 応募数 / クリック数
+        synonyms:
+          - 応募率
+          - コンバージョン率
+          - CVR
+      - name: CPA
+        expr: CPA
+        data_type: NUMBER
+        description: 応募1件あたりのコスト（Cost Per Application、円）= 広告費用 / 応募数
+        synonyms:
+          - CPA
+          - 応募単価
+          - 獲得単価
+    metrics:
+      - name: TOTAL_IMPRESSIONS
+        expr: SUM("インプレッション数")
+        description: インプレッション数の合計
+        synonyms:
+          - 総インプレッション数
+          - 合計表示回数
+      - name: TOTAL_CLICKS
+        expr: SUM("クリック数")
+        description: クリック数の合計
+        synonyms:
+          - 総クリック数
+          - 合計クリック
+      - name: TOTAL_APPLICATIONS
+        expr: SUM("応募数")
+        description: 応募数の合計
+        synonyms:
+          - 総応募数
+          - 合計応募数
+      - name: TOTAL_AD_SPEND
+        expr: SUM("広告費用")
+        description: 広告費用の合計（円）
+        synonyms:
+          - 総広告費
+          - 合計広告費
+          - 広告費合計
+      - name: AVG_CTR
+        expr: AVG(CTR)
+        description: 平均クリック率
+        synonyms:
+          - 平均CTR
+          - 平均クリック率
+      - name: AVG_CPA
+        expr: AVG(CPA)
+        description: 平均CPA（応募1件あたりの平均コスト）
+        synonyms:
+          - 平均CPA
+          - 平均応募単価
+
+  - name: YINGMUZHEXUANKAO
+    base_table:
+      database: INDEED_DEMO_DB
+      schema: INDEED
+      table: '"応募者選考"'
+    description: 応募者の選考プロセスを管理するテーブル。応募から書類選考、面接、内定、入社までのファネルを追跡。
+    synonyms:
+      - 応募者
+      - 選考
+      - 採用パイプライン
+      - 応募者選考
+      - ファネル
+    dimensions:
+      - name: XUANKAOID
+        expr: '"選考ID"'
+        data_type: NUMBER
+        description: 選考レコードのID
+        synonyms:
+          - 選考ID
+      - name: QIURENID
+        expr: '"求人ID"'
+        data_type: NUMBER
+        description: 対象求人のID（求人掲載テーブルの外部キー）
+        synonyms:
+          - 求人ID
+      - name: YINGMUZHENIANLINGCENG
+        expr: '"応募者年齢層"'
+        data_type: VARCHAR
+        description: 応募者の年齢層
+        synonyms:
+          - 応募者年齢層
+          - 年齢層
+          - 年齢
+          - 年代
+        sample_values:
+          - 20代
+          - 30代
+          - 40代
+          - 50代以上
+      - name: YINGMUZHEXINGBIE
+        expr: '"応募者性別"'
+        data_type: VARCHAR
+        description: 応募者の性別
+        synonyms:
+          - 応募者性別
+          - 性別
+        sample_values:
+          - 男性
+          - 女性
+          - その他
+      - name: XUANKAOSUTETASU
+        expr: '"選考ステータス"'
+        data_type: VARCHAR
+        description: 現在の選考ステータス
+        synonyms:
+          - 選考ステータス
+          - ステータス
+          - 選考状態
+          - 進捗
+        sample_values:
+          - 応募
+          - 書類通過
+          - 一次面接
+          - 二次面接
+          - 最終面接
+          - 内定
+          - 入社
+          - 不合格
+          - 辞退
+    time_dimensions:
+      - name: YINGMURI
+        expr: '"応募日"'
+        data_type: DATE
+        description: 応募した日付
+        synonyms:
+          - 応募日
+          - 応募日付
+      - name: SUTETASUGENGXINRI
+        expr: '"ステータス更新日"'
+        data_type: DATE
+        description: 選考ステータスが最後に更新された日付
+        synonyms:
+          - ステータス更新日
+          - 更新日
+      - name: NEIDINGRI
+        expr: '"内定日"'
+        data_type: DATE
+        description: 内定が出た日付
+        synonyms:
+          - 内定日
+          - オファー日
+      - name: RUSHERI
+        expr: '"入社日"'
+        data_type: DATE
+        description: 入社した日付
+        synonyms:
+          - 入社日
+          - 入社日付
+    metrics:
+      - name: TOTAL_APPLICANTS
+        expr: COUNT("選考ID")
+        description: 応募者数の合計
+        synonyms:
+          - 応募者数
+          - 総応募者数
+      - name: OFFER_COUNT
+        expr: COUNT_IF("選考ステータス" = '内定' OR "選考ステータス" = '入社')
+        description: 内定者数（内定＋入社）
+        synonyms:
+          - 内定数
+          - 内定者数
+          - オファー数
+      - name: HIRE_COUNT
+        expr: COUNT_IF("選考ステータス" = '入社')
+        description: 入社者数
+        synonyms:
+          - 入社数
+          - 入社者数
+          - 採用数
+relationships:
+  - name: QIURENJIEZAI_TO_QIYEKURAIANTO
+    left_table: QIURENJIEZAI
+    right_table: QIYEKURAIANTO
+    join_type: inner
+    relationship_type: many_to_one
+    relationship_columns:
+      - left_column: QIYEID
+        right_column: QIYEID
+  - name: QIURENJIEZAI_TO_ZHIZHONGKATEGORI
+    left_table: QIURENJIEZAI
+    right_table: ZHIZHONGKATEGORI
+    join_type: inner
+    relationship_type: many_to_one
+    relationship_columns:
+      - left_column: ZHIZHONGKATEGORIID
+        right_column: ZHIZHONGKATEGORIID
+  - name: QIURENJIEZAI_TO_QINWUDEYU
+    left_table: QIURENJIEZAI
+    right_table: QINWUDEYU
+    join_type: inner
+    relationship_type: many_to_one
+    relationship_columns:
+      - left_column: QINWUDEYUID
+        right_column: DEYUID
+  - name: QIURENPAFUOMANSURICI_TO_QIURENJIEZAI
+    left_table: QIURENPAFUOMANSURICI
+    right_table: QIURENJIEZAI
+    join_type: inner
+    relationship_type: many_to_one
+    relationship_columns:
+      - left_column: QIURENID
+        right_column: QIURENID
+  - name: YINGMUZHEXUANKAO_TO_QIURENJIEZAI
+    left_table: YINGMUZHEXUANKAO
+    right_table: QIURENJIEZAI
+    join_type: inner
+    relationship_type: many_to_one
+    relationship_columns:
+      - left_column: QIURENID
+        right_column: QIURENID
+verified_queries:
+  - name: industry_performance
+    question: 業種別の求人数、広告費、クリック数、応募数を教えて
+    sql: >-
+      SELECT
+        t1."業種",
+        COUNT(DISTINCT t2."求人ID") AS "求人数",
+        SUM(t3."広告費用") AS "総広告費",
+        SUM(t3."クリック数") AS "総クリック数",
+        SUM(t3."応募数") AS "総応募数"
+      FROM INDEED_DEMO_DB.INDEED."企業クライアント" t1
+      JOIN INDEED_DEMO_DB.INDEED."求人掲載" t2 ON t1."企業ID" = t2."企業ID"
+      JOIN INDEED_DEMO_DB.INDEED."求人パフォーマンス日次" t3 ON t2."求人ID" = t3."求人ID"
+      GROUP BY t1."業種"
+      ORDER BY "総広告費" DESC
+    verified_at: 1713830400
+    verified_by: system
+  - name: prefecture_applications
+    question: 都道府県別の求人数と応募数は？
+    sql: >-
+      SELECT
+        t1."都道府県",
+        t1."地方",
+        COUNT(DISTINCT t2."求人ID") AS "求人数",
+        SUM(t3."応募数") AS "応募数"
+      FROM INDEED_DEMO_DB.INDEED."勤務地域" t1
+      JOIN INDEED_DEMO_DB.INDEED."求人掲載" t2 ON t1."地域ID" = t2."勤務地域ID"
+      JOIN INDEED_DEMO_DB.INDEED."求人パフォーマンス日次" t3 ON t2."求人ID" = t3."求人ID"
+      GROUP BY t1."都道府県", t1."地方"
+      ORDER BY "応募数" DESC
+    verified_at: 1713830400
+    verified_by: system
+  - name: selection_status_count
+    question: 選考ステータス別の応募者数を見せて
+    sql: >-
+      SELECT
+        "選考ステータス",
+        COUNT(*) AS "件数"
+      FROM INDEED_DEMO_DB.INDEED."応募者選考"
+      GROUP BY "選考ステータス"
+      ORDER BY "件数" DESC
+    verified_at: 1713830400
+    verified_by: system
+  - name: monthly_ad_performance
+    question: 月別の広告費用、クリック数、応募数、CPAの推移は？
+    sql: >-
+      SELECT
+        DATE_TRUNC('month', "日付") AS "月",
+        SUM("広告費用") AS "月次広告費",
+        SUM("クリック数") AS "月次クリック数",
+        SUM("応募数") AS "月次応募数",
+        CASE WHEN SUM("応募数") > 0 THEN ROUND(SUM("広告費用") / SUM("応募数")) ELSE NULL END AS "月次CPA"
+      FROM INDEED_DEMO_DB.INDEED."求人パフォーマンス日次"
+      GROUP BY "月"
+      ORDER BY "月"
+    verified_at: 1713830400
+    verified_by: system
+  - name: top_companies_by_spend
+    question: 広告費が多い企業トップ20とそのCPAは？
+    sql: >-
+      SELECT
+        t1."企業名",
+        t1."契約プラン",
+        SUM(t3."広告費用") AS "広告費合計",
+        SUM(t3."応募数") AS "応募数合計",
+        CASE WHEN SUM(t3."応募数") > 0 THEN ROUND(SUM(t3."広告費用") / SUM(t3."応募数")) ELSE NULL END AS "CPA"
+      FROM INDEED_DEMO_DB.INDEED."企業クライアント" t1
+      JOIN INDEED_DEMO_DB.INDEED."求人掲載" t2 ON t1."企業ID" = t2."企業ID"
+      JOIN INDEED_DEMO_DB.INDEED."求人パフォーマンス日次" t3 ON t2."求人ID" = t3."求人ID"
+      GROUP BY t1."企業名", t1."契約プラン"
+      ORDER BY "広告費合計" DESC
+      LIMIT 20
+    verified_at: 1713830400
+    verified_by: system
