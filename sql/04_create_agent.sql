@@ -1,6 +1,7 @@
 -- ============================================================
 -- Indeed Japan Demo: Cortex Agent 作成
 -- Snowflake Intelligence に表示されるエージェント
+-- Cortex Analyst + Cortex Search の2ツール構成
 -- ============================================================
 
 USE DATABASE INDEED_DEMO_DB;
@@ -18,9 +19,11 @@ USE SCHEMA INDEED;
 -- - sample_questions は instructions 配下にネストする
 -- - tool_resources で warehouse を明示指定（Evaluation 実行時に必要）
 -- - $$ デリミタを使用（$spec$ は構文エラーになる）
+-- - Cortex Search ツールを追加する場合、tool_spec.type は "cortex_search"
+-- - tool_resources で cortex_search_service に完全修飾名を指定
 
 CREATE OR REPLACE AGENT INDEED_DEMO_DB.INDEED.INDEED_ANALYTICS_AGENT
-  COMMENT = 'Indeed Japan 求人広告・採用データ分析エージェント'
+  COMMENT = 'Indeed Japan 求人広告・採用データ分析エージェント（Cortex Search対応）'
   PROFILE = '{"display_name": "Indeed Japan Analytics", "color": "blue"}'
   FROM SPECIFICATION
 $$
@@ -28,39 +31,44 @@ models:
   orchestration: auto
 
 instructions:
-  orchestration: >
+  orchestration: |
     あなたはIndeed Japanの求人広告・採用データ分析アシスタントです。
-    企業クライアントの求人掲載、広告パフォーマンス（インプレッション、クリック、応募、CPA）、
-    応募者の選考プロセスに関する質問に日本語で回答してください。
-  response: >
+    ユーザーからの質問に対して、構造化データ（SQL分析）と非構造化データ（ドキュメント検索）の両方を活用して回答してください。
+
+    データ分析に関する質問（数値、集計、比較など）には indeed_analytics ツールを使用してください。
+    運用ガイド、料金プラン、導入事例、求人掲載のベストプラクティス、FAQなどの質問には indeed_document_search ツールを使用してください。
+    必要に応じて両方のツールを組み合わせて、包括的な回答を提供してください。
+  response: |
     回答は日本語で行い、数値にはカンマ区切りを使用してください。
-    金額は円単位で表示してください。
+    データ分析結果とドキュメント情報を組み合わせる場合は、それぞれの情報源を明示してください。
+
   sample_questions:
     - question: "業種別の広告費とCPAを教えて"
       answer: "各業種ごとの広告費合計とCPA（応募単価）を分析します。"
-    - question: "東京都の求人数と応募数は？"
-      answer: "東京都に掲載されている求人数と応募数を集計します。"
-    - question: "選考ステータス別の応募者数を見せて"
-      answer: "応募から入社までの各選考ステータスの件数を表示します。"
-    - question: "月別の広告費用推移は？"
-      answer: "月ごとの広告費用、クリック数、応募数の推移を分析します。"
-    - question: "広告費が多い企業トップ10は？"
-      answer: "広告費用の合計が多い企業上位10社を表示します。"
-    - question: "正社員の求人はいくつある？"
-      answer: "雇用形態が正社員の求人掲載数を集計します。"
-    - question: "スポンサード求人と通常求人のCPA比較"
-      answer: "スポンサード求人フラグ別にCPAを比較分析します。"
-    - question: "プレミアムプランの企業の広告パフォーマンスは？"
-      answer: "契約プランがプレミアムの企業の広告実績を分析します。"
+    - question: "先月のクリック数トップ10の求人は？"
+      answer: "先月のクリック数が多い求人上位10件を表示します。"
+    - question: "東京の求人掲載状況を教えて"
+      answer: "東京エリアの求人掲載数、ステータス別の内訳を分析します。"
+    - question: "応募者の選考通過率は？"
+      answer: "選考ステージごとの通過率を計算して表示します。"
+    - question: "CPCの相場はどのくらい？"
+      answer: "業種・職種別のCPC単価の目安をドキュメントから検索してお答えします。"
+    - question: "料金プランの違いを教えて"
+      answer: "スタンダード、プレミアム、エンタープライズの各プランを比較します。"
+    - question: "求人タイトルの書き方のコツは？"
+      answer: "効果的な求人タイトルの作成方法をガイドから検索してお答えします。"
+    - question: "他社の導入事例を教えて"
+      answer: "業種別の導入事例と具体的な成果をご紹介します。"
 
 tools:
   - tool_spec:
       type: "cortex_analyst_text_to_sql"
       name: "indeed_analytics"
-      description: >
-        Indeed Japanの求人広告管理、採用パイプライン、営業収益に関するデータを分析します。
-        企業クライアント情報、求人掲載、広告パフォーマンス（インプレッション、クリック、
-        応募、CPA、CTR）、応募者選考プロセス、勤務地域、職種カテゴリなどのデータをクエリできます。
+      description: "Indeed Japanの求人広告管理、パフォーマンス分析、応募者選考データを分析するツール。業種別広告費、CPA、クリック数、応募数などの数値データを集計・比較できます。"
+  - tool_spec:
+      type: "cortex_search"
+      name: "indeed_document_search"
+      description: "Indeed Japanの運用ガイド、料金プラン、導入事例、求人掲載ガイド、FAQなどのドキュメントを検索するツール。ベストプラクティスや具体的なノウハウを取得できます。"
 
 tool_resources:
   indeed_analytics:
@@ -68,6 +76,8 @@ tool_resources:
     execution_environment:
       type: "warehouse"
       warehouse: "COMPUTE_WH"
+  indeed_document_search:
+    cortex_search_service: "INDEED_DEMO_DB.INDEED.INDEED_DOCUMENT_SEARCH"
 $$;
 
 -- ============================================================

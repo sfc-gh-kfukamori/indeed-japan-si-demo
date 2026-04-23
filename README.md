@@ -4,37 +4,47 @@ Snowflake Intelligence を使って Indeed Japan の求人広告・採用デー�
 
 ## 概要
 
-このリポジトリは、Snowflake Intelligence（旧 Snowflake Cortex Analyst + Cortex Agents）のエンドツーエンドのデモ環境を構築するための SQL スクリプトと設定ファイルを含みます。
+このリポジトリは、Snowflake Intelligence（Cortex Analyst + Cortex Search + Cortex Agents）のエンドツーエンドのデモ環境を構築するための SQL スクリプトと設定ファイルを含みます。
 
-**デモシナリオ**: Indeed Japan の求人広告プラットフォームにおける以下のデータ分析
-- **求人管理・広告運用**: インプレッション、クリック、応募、CPA、CTR
+**デモシナリオ**: Indeed Japan の求人広告プラットフォームにおける以下の分析・検索
+
+- **構造化データ分析（Cortex Analyst）**: インプレッション、クリック、応募、CPA、CTR 等の数値分析
+- **非構造化データ検索（Cortex Search）**: 運用ガイド、料金プラン、導入事例、FAQ のドキュメント検索
 - **採用パイプライン**: 応募 → 書類選考 → 面接 → 内定 → 入社
-- **営業・収益分析**: 企業クライアント別、業種別、地域別の分析
+- **Agent Evaluation**: 回答品質の自動評価（正確性・一貫性・日本語品質）
 
 ## アーキテクチャ
 
 ```
-┌─────────────────────────────────────────────────┐
-│              Snowflake Intelligence              │
-│          （自然言語 → SQL → 回答・チャート）         │
-├─────────────────────────────────────────────────┤
-│   Cortex Agent (INDEED_ANALYTICS_AGENT)          │
-│   ├── instructions (日本語応答、サンプル質問)       │
-│   └── tool: cortex_analyst_text_to_sql           │
-├─────────────────────────────────────────────────┤
-│   Semantic View (INDEED_ANALYTICS_SV)            │
-│   ├── 6 tables, 5 relationships, 5 metrics       │
-│   ├── verified_queries (5件)                     │
-│   └── synonyms + sample_values (日本語)          │
-├─────────────────────────────────────────────────┤
-│   Star Schema (ダミーデータ)                      │
-│   ├── Dim: 企業クライアント (500)                 │
-│   ├── Dim: 職種カテゴリ (32)                      │
-│   ├── Dim: 勤務地域 (47)                         │
-│   ├── Bridge: 求人掲載 (5,123)                   │
-│   ├── Fact: 求人パフォーマンス日次 (10,800)        │
-│   └── Fact: 応募者選考 (8,000)                   │
-└─────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────┐
+│               Snowflake Intelligence                  │
+│          （自然言語 → SQL/Search → 回答・チャート）       │
+├──────────────────────────────────────────────────────┤
+│   Cortex Agent (INDEED_ANALYTICS_AGENT)               │
+│   ├── instructions (日本語応答、サンプル質問 x8)         │
+│   ├── tool 1: cortex_analyst_text_to_sql              │
+│   │   └── Semantic View → SQL 実行 → 数値分析          │
+│   └── tool 2: cortex_search                           │
+│       └── ドキュメント検索 → ナレッジ回答                │
+├──────────────────────────────────────────────────────┤
+│   Semantic View (INDEED_ANALYTICS_SV)                 │
+│   ├── 6 tables, 5 relationships, 5 metrics            │
+│   ├── verified_queries (5件)                          │
+│   └── synonyms + sample_values (日本語)               │
+├──────────────────────────────────────────────────────┤
+│   Cortex Search Service (INDEED_DOCUMENT_SEARCH)      │
+│   ├── 5 PDF ドキュメント → 81 チャンク                  │
+│   ├── 埋め込みモデル: snowflake-arctic-embed-m-v1.5    │
+│   └── attributes: DOCUMENT_TITLE, DOCUMENT_CATEGORY   │
+├──────────────────────────────────────────────────────┤
+│   Star Schema (ダミーデータ)                           │
+│   ├── Dim: 企業クライアント (500)                      │
+│   ├── Dim: 職種カテゴリ (32)                           │
+│   ├── Dim: 勤務地域 (47)                              │
+│   ├── Bridge: 求人掲載 (5,123)                        │
+│   ├── Fact: 求人パフォーマンス日次 (10,800)             │
+│   └── Fact: 応募者選考 (8,000)                        │
+└──────────────────────────────────────────────────────┘
 ```
 
 ## ディレクトリ構成
@@ -43,14 +53,23 @@ Snowflake Intelligence を使って Indeed Japan の求人広告・採用デー�
 indeed-japan-si-demo/
 ├── README.md
 ├── sql/
-│   ├── 01_create_tables.sql      # テーブル DDL（スタースキーマ）
-│   ├── 02_insert_data.sql        # ダミーデータ生成（GENERATOR関数）
+│   ├── 01_create_tables.sql         # テーブル DDL（スタースキーマ）
+│   ├── 02_insert_data.sql           # ダミーデータ生成（GENERATOR関数）
 │   ├── 03_create_semantic_view.sql  # Semantic View 作成
-│   ├── 04_create_agent.sql       # Cortex Agent 作成
-│   └── 05_evaluation.sql         # Agent Evaluation 設定・実行
-└── config/
-    ├── indeed_analytics_sv.yaml  # Semantic View YAML 定義（フル版）
-    └── agent_evaluation_config.yaml  # Evaluation 設定 YAML
+│   ├── 04_create_agent.sql          # Cortex Agent 作成（Analyst + Search）
+│   ├── 05_evaluation.sql            # Agent Evaluation 設定・実行
+│   └── 06_create_cortex_search.sql  # Cortex Search Service 構築
+├── config/
+│   ├── indeed_analytics_sv.yaml     # Semantic View YAML 定義（フル版）
+│   └── agent_evaluation_config.yaml # Evaluation 設定 YAML
+├── scripts/
+│   └── generate_pdfs.py             # PDF ドキュメント生成スクリプト
+└── docs/
+    ├── indeed_ad_operation_guide.pdf   # 広告運用ガイド
+    ├── indeed_pricing_plans.pdf        # 料金プランガイド
+    ├── indeed_success_stories.pdf      # 導入事例集
+    ├── indeed_job_posting_guide.pdf    # 求人掲載ガイド
+    └── indeed_faq.pdf                  # よくある質問集
 ```
 
 ## セットアップ手順
@@ -60,6 +79,7 @@ indeed-japan-si-demo/
 - Snowflake アカウント（ACCOUNTADMIN ロール推奨）
 - ウェアハウス（X-Small 以上）
 - Cortex AI Functions が利用可能なリージョン
+- Python 3.8+（PDF 生成時のみ。`reportlab` パッケージが必要）
 
 ### 実行順序
 
@@ -73,12 +93,31 @@ indeed-japan-si-demo/
 -- 3. Semantic View 作成
 -- sql/03_create_semantic_view.sql を実行
 
--- 4. Cortex Agent 作成
+-- 4. Cortex Search 構築
+-- sql/06_create_cortex_search.sql を実行
+-- ※ 事前に docs/ 内のPDFをステージにアップロードしてください
+
+-- 5. Cortex Agent 作成（Analyst + Search 統合）
 -- sql/04_create_agent.sql を実行
 -- ※ warehouse 名は自環境に合わせて変更してください
 
--- 5. (オプション) Agent Evaluation 実行
+-- 6. (オプション) Agent Evaluation 実行
 -- sql/05_evaluation.sql を実行
+```
+
+### PDF ドキュメントの準備
+
+```bash
+# PDF 生成（初回のみ）
+pip install reportlab
+python scripts/generate_pdfs.py
+
+# Snowflake ステージへアップロード（Snowsight または SnowSQL から）
+PUT 'file:///path/to/docs/indeed_ad_operation_guide.pdf' @INDEED_DEMO_DB.INDEED.DOCUMENTS AUTO_COMPRESS=FALSE;
+PUT 'file:///path/to/docs/indeed_faq.pdf' @INDEED_DEMO_DB.INDEED.DOCUMENTS AUTO_COMPRESS=FALSE;
+PUT 'file:///path/to/docs/indeed_job_posting_guide.pdf' @INDEED_DEMO_DB.INDEED.DOCUMENTS AUTO_COMPRESS=FALSE;
+PUT 'file:///path/to/docs/indeed_pricing_plans.pdf' @INDEED_DEMO_DB.INDEED.DOCUMENTS AUTO_COMPRESS=FALSE;
+PUT 'file:///path/to/docs/indeed_success_stories.pdf' @INDEED_DEMO_DB.INDEED.DOCUMENTS AUTO_COMPRESS=FALSE;
 ```
 
 ### 環境変数の変更
@@ -87,7 +126,7 @@ indeed-japan-si-demo/
 
 | 項目 | デフォルト値 | 変更箇所 |
 |------|-------------|---------|
-| ウェアハウス名 | `COMPUTE_WH` | `04_create_agent.sql` |
+| ウェアハウス名 | `COMPUTE_WH` | `04_create_agent.sql`, `06_create_cortex_search.sql` |
 | データベース名 | `INDEED_DEMO_DB` | 全ファイル |
 | スキーマ名 | `INDEED` | 全ファイル |
 
@@ -157,7 +196,58 @@ tool_resources:
       warehouse: "COMPUTE_WH"    # ← 必須（Evaluation時）
 ```
 
-### 5. 日本語識別子の取り扱い
+### 5. Cortex Search の構築手順
+
+Cortex Search Service を構築するには、以下の3段階が必要です：
+
+```
+PDF → PARSE_DOCUMENT() → テキスト抽出 → チャンク分割 → テーブル格納 → Search Service
+```
+
+**重要なポイント**:
+
+- **ステージの暗号化**: `PARSE_DOCUMENT` はクライアント側暗号化をサポートしないため、`ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')` を指定する
+- **チャンク分割**: 段落単位（`\n\n` で分割）が検索精度とのバランスが良い
+- **埋め込みモデル**: `snowflake-arctic-embed-m-v1.5` が自動選択される
+- **TARGET_LAG**: ソーステーブル更新からインデックス反映までの許容遅延
+
+```sql
+CREATE CORTEX SEARCH SERVICE my_search
+  ON search_column        -- 検索対象テキストカラム
+  ATTRIBUTES attr1, attr2 -- フィルタリング用属性
+  WAREHOUSE = my_wh
+  TARGET_LAG = '1 hour'
+  AS (SELECT ... FROM my_table);
+```
+
+### 6. Agent に Cortex Search ツールを追加する
+
+Agent に Cortex Search を追加するには、`tools` に `type: "cortex_search"` のツールを定義し、`tool_resources` で Search Service を参照します：
+
+```yaml
+tools:
+  - tool_spec:
+      type: "cortex_analyst_text_to_sql"
+      name: "sql_tool"
+      description: "構造化データ分析ツール"
+  - tool_spec:
+      type: "cortex_search"
+      name: "search_tool"
+      description: "ドキュメント検索ツール"
+
+tool_resources:
+  sql_tool:
+    semantic_view: "DB.SCHEMA.SV_NAME"
+    execution_environment:
+      type: "warehouse"
+      warehouse: "COMPUTE_WH"
+  search_tool:
+    cortex_search_service: "DB.SCHEMA.SEARCH_SERVICE_NAME"
+```
+
+Agent は質問内容に応じて自動的にどちらのツールを使うか判断します。
+
+### 7. 日本語識別子の取り扱い
 
 Snowflake SQL 内で日本語のテーブル名・カラム名を使う場合、ダブルクォートで囲む必要があります：
 
@@ -169,7 +259,7 @@ SELECT "企業名", "業種" FROM "企業クライアント";
 SELECT 企業名, 業種 FROM 企業クライアント;
 ```
 
-### 6. Agent Evaluation のワークフロー
+### 8. Agent Evaluation のワークフロー
 
 ```
 テーブル作成 → Dataset作成 → YAML設定 → ステージ → 実行 → 結果確認
@@ -189,6 +279,16 @@ SELECT 企業名, 業種 FROM 企業クライアント;
 **注意点**:
 - YAML に `dataset:` ブロックを含めると毎回 Dataset を再作成しようとするため、2回目以降は `dataset:` ブロックを削除するか、Dataset 名を変更する
 - `USE DATABASE` / `USE SCHEMA` を事前に実行しないと `No current database` エラーが発生
+
+## ドキュメント一覧（Cortex Search 用）
+
+| ファイル名 | タイトル | 内容 |
+|-----------|---------|------|
+| `indeed_ad_operation_guide.pdf` | 広告運用ガイド | CPC/CPA 最適化、入札戦略、KPI の見方 |
+| `indeed_pricing_plans.pdf` | 料金プランガイド | Standard/Premium/Enterprise プラン比較 |
+| `indeed_success_stories.pdf` | 導入事例集 | 5業種の具体的な成功事例と数値実績 |
+| `indeed_job_posting_guide.pdf` | 求人掲載ガイド | 求人タイトル・給与・応募フォーム最適化 |
+| `indeed_faq.pdf` | よくある質問集 | 料金、ポリシー、請求、審査に関する FAQ |
 
 ## Evaluation 結果例
 
