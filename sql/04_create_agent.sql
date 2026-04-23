@@ -77,7 +77,7 @@ tool_resources:
       type: "warehouse"
       warehouse: "COMPUTE_WH"
   indeed_document_search:
-    cortex_search_service: "INDEED_DEMO_DB.INDEED.INDEED_DOCUMENT_SEARCH"
+    search_service: "INDEED_DEMO_DB.INDEED.INDEED_DOCUMENT_SEARCH"
 $$;
 
 -- ============================================================

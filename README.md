@@ -242,7 +242,7 @@ tool_resources:
       type: "warehouse"
       warehouse: "COMPUTE_WH"
   search_tool:
-    cortex_search_service: "DB.SCHEMA.SEARCH_SERVICE_NAME"
+    search_service: "DB.SCHEMA.SEARCH_SERVICE_NAME"
 ```
 
 Agent は質問内容に応じて自動的にどちらのツールを使うか判断します。
